@@ -1,0 +1,268 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fih</title>
+
+<style>
+body {
+    background: black;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+    margin: 0;
+    padding: 15px;
+}
+
+h1 {
+    font-size: 40px;
+}
+
+#fish {
+    width: 280px;
+    max-width: 80%;
+    cursor: pointer;
+    margin-top: 20px;
+}
+
+#counter, #money, #income {
+    font-size: 24px;
+    margin: 15px;
+}
+
+button {
+    background: white;
+    color: black;
+    border: 1px solid white;
+    padding: 12px;
+    margin: 5px;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+button:disabled {
+    background: #555;
+    color: #aaa;
+    cursor: not-allowed;
+}
+
+#shop {
+    margin: 35px auto;
+    max-width: 400px;
+}
+
+.upgrade {
+    display: block;
+    width: 100%;
+    margin: 10px auto;
+}
+
+#bottom {
+    margin: 100px auto 30px;
+    width: fit-content;
+    font-size: 40px;
+    animation: bottomSpin 2s linear infinite;
+}
+
+@keyframes bottomSpin {
+    to { transform: rotate(360deg); }
+}
+
+.explosion {
+    position: fixed;
+    width: 220px;
+    height: 220px;
+    object-fit: contain;
+    left: 50%;
+    top: 50%;
+    pointer-events: none;
+    z-index: 999;
+    animation: explode 0.7s ease-out forwards;
+}
+
+@keyframes explode {
+    0% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(0.2);
+    }
+    50% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.5);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(2.5);
+    }
+}
+</style>
+</head>
+
+<body>
+
+<h1>fih</h1>
+
+<img id="fish" src="fih.png" alt="fih">
+
+<div id="counter">Clicks: 0</div>
+<div id="money">Money: $0</div>
+<div id="income">Money per click: $1</div>
+
+<button onclick="resetFih()">RESET EVERYTHING</button>
+
+<div id="shop">
+    <h2>UPGRADES</h2>
+
+    <button class="upgrade" id="upgrade0" onclick="buyUpgrade(0)">
+        Better fih - $10 (+$1 per click)
+    </button>
+
+    <button class="upgrade" id="upgrade1" onclick="buyUpgrade(1)">
+        Fih factory - $50 (+$5 per click)
+    </button>
+
+    <button class="upgrade" id="upgrade2" onclick="buyUpgrade(2)">
+        Fih empire - $200 (+$20 per click)
+    </button>
+
+    <button class="upgrade" id="upgrade3" onclick="buyUpgrade(3)">
+        Fih corporation - $1,000 (+$100 per click)
+    </button>
+
+    <button class="upgrade" id="upgrade4" onclick="buyUpgrade(4)">
+        Fih GOD - $5,000 (+$500 per click)
+    </button>
+</div>
+
+<div id="bottom">fih🥀</div>
+
+<script>
+let clicks = 0;
+let money = 0;
+let moneyPerClick = 1;
+let speed = 0;
+let rotation = 0;
+
+const fish = document.getElementById("fish");
+const counter = document.getElementById("counter");
+const moneyDisplay = document.getElementById("money");
+const incomeDisplay = document.getElementById("income");
+
+const upgrades = [
+    { cost: 10, boost: 1, name: "Better fih" },
+    { cost: 50, boost: 5, name: "Fih factory" },
+    { cost: 200, boost: 20, name: "Fih empire" },
+    { cost: 1000, boost: 100, name: "Fih corporation" },
+    { cost: 5000, boost: 500, name: "Fih GOD" }
+];
+
+let purchased = [false, false, false, false, false];
+let audio;
+
+fish.addEventListener("click", function() {
+    clicks++;
+    money += moneyPerClick;
+
+    speed += 0.5;
+    rotation += 360;
+
+    fish.style.transition =
+        "transform " + Math.max(0.05, 0.5 / speed) + "s linear";
+
+    fish.style.transform = "rotate(" + rotation + "deg)";
+
+    makeFire();
+    playSound();
+    updateDisplay();
+});
+
+function buyUpgrade(index) {
+    const upgrade = upgrades[index];
+
+    if (money < upgrade.cost || purchased[index]) return;
+
+    money -= upgrade.cost;
+    moneyPerClick += upgrade.boost;
+    purchased[index] = true;
+
+    updateDisplay();
+}
+
+function updateDisplay() {
+    counter.textContent = "Clicks: " + clicks;
+    moneyDisplay.textContent = "Money: $" + money.toLocaleString();
+    incomeDisplay.textContent =
+        "Money per click: $" + moneyPerClick.toLocaleString();
+
+    upgrades.forEach((upgrade, index) => {
+        const button = document.getElementById("upgrade" + index);
+
+        if (purchased[index]) {
+            button.textContent = upgrade.name + " - OWNED";
+            button.disabled = true;
+        } else {
+            button.disabled = money < upgrade.cost;
+        }
+    });
+}
+
+function resetFih() {
+    clicks = 0;
+    money = 0;
+    moneyPerClick = 1;
+    speed = 0;
+    rotation = 0;
+
+    purchased = [false, false, false, false, false];
+
+    fish.style.transition = "transform 0.3s";
+    fish.style.transform = "rotate(0deg)";
+
+    updateDisplay();
+}
+
+function makeFire() {
+    const explosion = document.createElement("img");
+
+    explosion.src = "fire.png";
+    explosion.className = "explosion";
+
+    document.body.appendChild(explosion);
+
+    setTimeout(() => explosion.remove(), 700);
+}
+
+function playSound() {
+    if (!audio) {
+        audio = new (window.AudioContext ||
+            window.webkitAudioContext)();
+    }
+
+    if (audio.state === "suspended") {
+        audio.resume();
+    }
+
+    let oscillator = audio.createOscillator();
+    let gain = audio.createGain();
+
+    oscillator.type = "square";
+    oscillator.frequency.value = 150 + Math.random() * 500;
+
+    gain.gain.setValueAtTime(0.12, audio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(
+        0.001, audio.currentTime + 0.15
+    );
+
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+
+    oscillator.start();
+    oscillator.stop(audio.currentTime + 0.15);
+}
+
+updateDisplay();
+</script>
+
+</body>
+</html>
